@@ -1,14 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { normalizeHost, hostMatchesPattern, findSite } from "./match";
-import type { SiteConfig } from "./types";
+import type { BlockedSite } from "./types";
 
-const site = (pattern: string): SiteConfig => ({
+const site = (pattern: string, enabled = true): BlockedSite => ({
   pattern,
-  rules: {
-    dailyQuota: { enabled: false, minutes: 0 },
-    session: { enabled: false, minutes: 0 },
-    timeRanges: { enabled: false, ranges: [] },
-  },
+  enabled,
 });
 
 describe("normalizeHost", () => {
@@ -40,5 +36,8 @@ describe("findSite", () => {
   });
   it("returns null when no site matches", () => {
     expect(findSite("https://github.com", sites)).toBeNull();
+  });
+  it("ignores disabled sites", () => {
+    expect(findSite("https://youtube.com", [site("youtube.com", false)])).toBeNull();
   });
 });

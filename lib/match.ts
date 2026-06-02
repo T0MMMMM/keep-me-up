@@ -1,4 +1,4 @@
-import type { SiteConfig } from "./types";
+import type { BlockedSite } from "./types";
 
 export function normalizeHost(url: string): string {
   let host: string;
@@ -17,8 +17,10 @@ export function hostMatchesPattern(host: string, pattern: string): boolean {
   return host === p || host.endsWith("." + p);
 }
 
-export function findSite(url: string, sites: SiteConfig[]): SiteConfig | null {
+export function findSite(url: string, sites: BlockedSite[]): BlockedSite | null {
   const host = normalizeHost(url);
   if (!host) return null;
-  return sites.find((s) => hostMatchesPattern(host, s.pattern)) ?? null;
+  return (
+    sites.find((s) => s.enabled && hostMatchesPattern(host, s.pattern)) ?? null
+  );
 }

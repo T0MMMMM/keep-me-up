@@ -7,12 +7,33 @@ const USAGE_KEY = "usage";
 export const DEFAULT_CONFIG: Config = {
   enabled: true,
   unblockPhraseTemplates: [
-    "Je sais que je perds mon temps sur {site} au lieu de travailler",
-    "Encore sur {site} ? Mon futur moi va me détester",
-    "{site} ne m'apportera rien aujourd'hui, je le sais",
+    "Chaque minute sur {site} est une minute de ta vie que tu ne récupéreras jamais.",
+    "Pendant que tu scrolles {site}, la personne que tu veux devenir t'attend encore.",
+    "Ton futur toi te regarde perdre ton temps sur {site}, et il est déçu.",
+    "Tu t'étais promis mieux que ça. {site} n'a jamais fait partie du plan.",
+    "Combien d'heures de ta vie as-tu déjà offertes à {site} ? Vraiment encore une ?",
+    "Personne ne se souviendra de ton temps passé sur {site}. Tes projets, eux, attendent.",
   ],
   blockedAfterResetHours: 2,
-  sites: [],
+  rules: {
+    dailyQuota: { enabled: true, minutes: 30 },
+    session: { enabled: true, minutes: 20 },
+    timeRanges: {
+      enabled: false,
+      ranges: [{ days: [1, 2, 3, 4, 5], from: "09:00", to: "18:00" }],
+    },
+  },
+  sites: [
+    { pattern: "youtube.com", enabled: true },
+    { pattern: "twitch.tv", enabled: true },
+    { pattern: "twitter.com", enabled: true },
+    { pattern: "x.com", enabled: true },
+    { pattern: "instagram.com", enabled: true },
+    { pattern: "facebook.com", enabled: true },
+    { pattern: "tiktok.com", enabled: true },
+    { pattern: "reddit.com", enabled: true },
+    { pattern: "netflix.com", enabled: true },
+  ],
 };
 
 export async function loadConfig(): Promise<Config> {

@@ -26,17 +26,20 @@ export interface SiteRules {
   timeRanges: RuleTimeRanges;
 }
 
-export interface SiteConfig {
+export interface BlockedSite {
   /** Bare domain, e.g. "youtube.com". Subdomains match automatically. */
   pattern: string;
-  rules: SiteRules;
+  /** When false the site is kept in the list but not tracked/blocked. */
+  enabled: boolean;
 }
 
 export interface Config {
   enabled: boolean;
   unblockPhraseTemplates: string[];
   blockedAfterResetHours: number;
-  sites: SiteConfig[];
+  /** One set of rules applied globally to every enabled site. */
+  rules: SiteRules;
+  sites: BlockedSite[];
 }
 
 export interface SiteUsage {

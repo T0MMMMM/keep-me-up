@@ -1,4 +1,4 @@
-import type { BlockResult, SiteConfig, SiteUsage, TimeRange } from "./types";
+import type { BlockResult, SiteRules, SiteUsage, TimeRange } from "./types";
 
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
@@ -17,11 +17,11 @@ export function isInTimeRange(now: Date, ranges: TimeRange[]): boolean {
 }
 
 export function evaluateRules(
-  site: SiteConfig,
+  rules: SiteRules,
   usage: SiteUsage,
   now: Date,
 ): BlockResult {
-  const { dailyQuota, session, timeRanges } = site.rules;
+  const { dailyQuota, session, timeRanges } = rules;
 
   if (dailyQuota.enabled && usage.secondsToday >= dailyQuota.minutes * 60) {
     return { blocked: true, rule: "dailyQuota" };
