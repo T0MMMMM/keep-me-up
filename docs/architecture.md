@@ -183,8 +183,11 @@ La popup lit la `config` via `loadConfig()`, laisse l'utilisateur modifier :
 - la **liste des sites** (prédéfinie au départ : YouTube, Twitch, Twitter/X, Instagram,
   Facebook, TikTok, Reddit, Netflix) — chaque site a un interrupteur, et on peut en
   ajouter/supprimer,
-- les **phrases de déblocage** (une par ligne, `{site}` comme variable),
 - le **délai de reset automatique**,
+
+Les **phrases de déblocage** ne sont **pas** modifiables depuis la popup : elles sont
+définies dans `DEFAULT_CONFIG` (`lib/storage.ts`), rédigées à la première personne
+(« je »), et une est tirée au hasard à chaque blocage.
 
 puis sauvegarde via `saveConfig()`. Le prochain tick du background prend
 immédiatement en compte la nouvelle config.

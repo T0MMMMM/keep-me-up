@@ -101,10 +101,12 @@ npm run zip
    - **Plage horaire** : blocage 09:00–18:00 du lundi au vendredi.
 4. Ajuste la **liste des sites** : la liste prédéfinie est déjà là ; coche/décoche
    chaque site, supprime-en, ou ajoute-en un nouveau (ex : `pinterest.com`).
-5. Personnalise les **phrases de déblocage** (une par ligne, `{site}` sera remplacé
-   par le nom du site bloqué).
-6. Règle le **reset auto après blocage** (en heures).
-7. Clique **Enregistrer**.
+5. Règle le **reset auto après blocage** (en heures).
+6. Clique **Enregistrer**.
+
+Les **phrases de déblocage** (rédigées à la première personne, tirées au hasard à
+chaque blocage) sont volontairement **non modifiables** depuis la popup. Pour les
+changer, édite `unblockPhraseTemplates` dans `lib/storage.ts`.
 
 Ensuite, dès que tu dépasses une limite sur un site listé, un overlay s'affiche.
 Recopie la phrase exacte pour le lever.
