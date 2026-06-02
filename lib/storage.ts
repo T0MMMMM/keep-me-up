@@ -1,15 +1,6 @@
 import type { Config, Usage } from "./types";
 import { todayString } from "./usage";
 
-declare const browser: {
-  storage: {
-    local: {
-      get(key: string): Promise<Record<string, unknown>>;
-      set(items: Record<string, unknown>): Promise<void>;
-    };
-  };
-};
-
 const CONFIG_KEY = "config";
 const USAGE_KEY = "usage";
 
