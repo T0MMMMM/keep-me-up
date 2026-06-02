@@ -75,7 +75,7 @@ async function tick() {
   // Auto-reset if the site has been blocked longer than the threshold.
   su = applyAutoReset(su, now, config.blockedAfterResetHours);
 
-  const result = evaluateRules(site, su, now);
+  const result = evaluateRules(config.rules, su, now);
 
   if (result.blocked && result.rule) {
     if (su.blockedSince === null) su.blockedSince = now.getTime();

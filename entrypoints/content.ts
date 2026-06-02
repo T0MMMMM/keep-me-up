@@ -1,6 +1,7 @@
 import type { BackgroundMessage } from "@/lib/messages";
 
 const OVERLAY_ID = "keep-me-up-overlay";
+const STYLE_ID = "keep-me-up-style";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -23,73 +24,97 @@ function pauseMedia() {
   });
 }
 
+// Concentric "target / refocus" icon (Lucide-style stroke, no emoji).
+const TARGET_ICON = `
+<svg viewBox="0 0 24 24" width="40" height="40" fill="none"
+     stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"></circle>
+  <circle cx="12" cy="12" r="5"></circle>
+  <circle cx="12" cy="12" r="1.4" fill="#4f46e5" stroke="none"></circle>
+</svg>`;
+
+// Scoped styles, high-specificity + !important so host-page CSS can't bleed in.
+const CSS = `
+#${OVERLAY_ID}{position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:24px!important;margin:0!important;
+  background:rgba(244,244,246,.72)!important;backdrop-filter:blur(8px)!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;}
+#${OVERLAY_ID} *{box-sizing:border-box!important;}
+#${OVERLAY_ID} .kmu-card{width:min(440px,92vw)!important;background:#fff!important;
+  border-radius:20px!important;padding:36px 32px!important;text-align:center!important;
+  box-shadow:0 12px 40px rgba(17,24,39,.16),0 2px 8px rgba(17,24,39,.08)!important;
+  border:1px solid rgba(17,24,39,.06)!important;}
+#${OVERLAY_ID} .kmu-badge{width:72px!important;height:72px!important;margin:0 auto 20px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  border-radius:50%!important;background:#eef2ff!important;}
+#${OVERLAY_ID} .kmu-label{margin:0 0 6px!important;font-size:12px!important;font-weight:600!important;
+  letter-spacing:.12em!important;text-transform:uppercase!important;color:#6b7280!important;}
+#${OVERLAY_ID} .kmu-phrase{margin:0 0 22px!important;font-size:19px!important;line-height:1.5!important;
+  font-weight:600!important;color:#111827!important;}
+#${OVERLAY_ID} textarea{width:100%!important;min-height:64px!important;resize:none!important;
+  font-family:inherit!important;font-size:15px!important;line-height:1.5!important;color:#111827!important;
+  padding:12px 14px!important;border:1.5px solid #e5e7eb!important;border-radius:12px!important;
+  background:#fff!important;outline:none!important;transition:border-color .15s!important;}
+#${OVERLAY_ID} textarea:focus{border-color:#4f46e5!important;box-shadow:0 0 0 3px rgba(79,70,229,.12)!important;}
+#${OVERLAY_ID} .kmu-hint{margin:12px 0 0!important;font-size:13px!important;color:#9ca3af!important;
+  min-height:18px!important;}
+#${OVERLAY_ID} .kmu-hint.kmu-ok{color:#059669!important;}`;
+
 function showOverlay(phrase: string) {
-  if (document.getElementById(OVERLAY_ID)) {
-    // Already shown — just keep media paused.
-    pauseMedia();
-    return;
-  }
   pauseMedia();
+  if (document.getElementById(OVERLAY_ID)) return;
+
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = CSS;
+    document.documentElement.appendChild(style);
+  }
 
   const overlay = document.createElement("div");
   overlay.id = OVERLAY_ID;
-  overlay.setAttribute(
-    "style",
-    [
-      "position:fixed",
-      "inset:0",
-      "z-index:2147483647",
-      "background:#0f172a",
-      "color:#f8fafc",
-      "display:flex",
-      "flex-direction:column",
-      "align-items:center",
-      "justify-content:center",
-      "gap:20px",
-      "padding:24px",
-      "font-family:system-ui,sans-serif",
-      "text-align:center",
-    ].join(";"),
-  );
 
-  const title = document.createElement("h1");
-  title.textContent = "⏳ Recentre-toi";
-  title.setAttribute("style", "font-size:28px;margin:0");
+  const card = document.createElement("div");
+  card.className = "kmu-card";
 
-  const ask = document.createElement("p");
-  ask.textContent = "Recopie cette phrase pour débloquer :";
-  ask.setAttribute("style", "margin:0;opacity:.8");
+  const badge = document.createElement("div");
+  badge.className = "kmu-badge";
+  badge.innerHTML = TARGET_ICON;
 
-  const target = document.createElement("blockquote");
+  const label = document.createElement("p");
+  label.className = "kmu-label";
+  label.textContent = "Recentre-toi";
+
+  const target = document.createElement("p");
+  target.className = "kmu-phrase";
   target.textContent = phrase;
-  target.setAttribute(
-    "style",
-    "font-size:18px;font-style:italic;max-width:600px;margin:0",
-  );
 
   const input = document.createElement("textarea");
   input.setAttribute("rows", "2");
-  input.setAttribute(
-    "style",
-    "width:min(600px,90vw);font-size:16px;padding:10px;border-radius:8px;border:none",
-  );
+  input.setAttribute("placeholder", "Recopie la phrase pour continuer…");
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("spellcheck", "false");
 
-  const feedback = document.createElement("p");
-  feedback.setAttribute("style", "min-height:20px;margin:0;color:#fca5a5");
+  const hint = document.createElement("p");
+  hint.className = "kmu-hint";
+  hint.textContent = "Recopie la phrase ci-dessus, à l'identique.";
 
   input.addEventListener("input", () => {
     if (input.value.trim() === phrase.trim()) {
-      feedback.textContent = "";
+      hint.textContent = "Débloqué.";
+      hint.classList.add("kmu-ok");
       void browser.runtime.sendMessage({ type: "UNLOCK" });
     }
   });
 
-  overlay.append(title, ask, target, input, feedback);
+  card.append(badge, label, target, input, hint);
+  overlay.append(card);
   document.documentElement.appendChild(overlay);
   input.focus();
 
   // Keep media paused if the page tries to resume it while blocked.
-  overlay.dataset.guard = "1";
   const guard = setInterval(() => {
     if (!document.getElementById(OVERLAY_ID)) {
       clearInterval(guard);
