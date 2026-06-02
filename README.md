@@ -11,10 +11,13 @@ d'autodiscipline, pas un contrôle parental.
 
 ## Fonctionnalités
 
-- **Liste de sites bloqués**, que tu modifies toi-même.
-- **3 règles de blocage**, activables indépendamment par site :
-  - **Quota quotidien** — ex : 30 min de YouTube max par jour.
-  - **Session continue** — ex : blocage après 15 min d'affilée.
+- **Liste de sites prédéfinie** au premier lancement (YouTube, Twitch, Twitter/X,
+  Instagram, Facebook, TikTok, Reddit, Netflix) — chaque site a un interrupteur, et
+  tu peux en ajouter ou en supprimer.
+- **3 règles de blocage globales** (les mêmes pour tous les sites), chacune
+  activable indépendamment :
+  - **Quota quotidien** — ex : 30 min max par jour, tous sites confondus.
+  - **Session continue** — ex : blocage après 20 min d'affilée.
   - **Plage horaire** — ex : bloqué de 9h à 18h en semaine.
 - **Déblocage par phrase** — au blocage, une phrase est tirée au hasard parmi tes
   templates (avec `{site}` remplacé par le nom du site) ; tu la recopies pour lever
@@ -90,16 +93,18 @@ npm run zip
 ## Configuration et utilisation
 
 1. Clique sur l'icône de l'extension pour ouvrir la **popup de réglages**.
-2. Coche **Activer l'extension**.
-3. **Ajoute un site** (ex : `youtube.com`) puis configure ses règles :
-   - **Quota/jour** : nombre de minutes autorisées par jour.
-   - **Session max** : durée continue maximale avant blocage.
-   - **Plage** : blocage 09:00–18:00 du lundi au vendredi.
-   (Coche uniquement les règles que tu veux activer pour ce site.)
-4. Personnalise les **phrases de déblocage** (une par ligne, `{site}` sera remplacé
+2. Active l'extension (interrupteur en haut à droite).
+3. Configure les **règles globales** (elles s'appliquent à tous les sites activés) ;
+   coche uniquement celles que tu veux :
+   - **Quota par jour** : minutes autorisées par jour.
+   - **Session continue** : durée d'affilée maximale avant blocage.
+   - **Plage horaire** : blocage 09:00–18:00 du lundi au vendredi.
+4. Ajuste la **liste des sites** : la liste prédéfinie est déjà là ; coche/décoche
+   chaque site, supprime-en, ou ajoute-en un nouveau (ex : `pinterest.com`).
+5. Personnalise les **phrases de déblocage** (une par ligne, `{site}` sera remplacé
    par le nom du site bloqué).
-5. Règle le **reset auto après blocage** (en heures).
-6. Clique **Enregistrer**.
+6. Règle le **reset auto après blocage** (en heures).
+7. Clique **Enregistrer**.
 
 Ensuite, dès que tu dépasses une limite sur un site listé, un overlay s'affiche.
 Recopie la phrase exacte pour le lever.
