@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, loadConfig, saveConfig } from "@/lib/storage";
+import { loadConfig, saveConfig } from "@/lib/storage";
 import type { Config } from "@/lib/types";
 
 let config: Config;
@@ -70,7 +70,6 @@ function readRulesFromDom() {
 async function init() {
   config = await loadConfig();
   input("enabled").checked = config.enabled;
-  input("phrases").value = config.unblockPhraseTemplates.join("\n");
   input("resetHours").value = String(config.blockedAfterResetHours);
   loadRulesIntoDom();
   renderSites();
@@ -92,13 +91,6 @@ async function init() {
     readSitesFromDom();
     readRulesFromDom();
     config.enabled = input("enabled").checked;
-    config.unblockPhraseTemplates = input("phrases")
-      .value.split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (config.unblockPhraseTemplates.length === 0) {
-      config.unblockPhraseTemplates = DEFAULT_CONFIG.unblockPhraseTemplates;
-    }
     config.blockedAfterResetHours = Number(input("resetHours").value) || 0;
     await saveConfig(config);
     $("status").textContent = "Enregistré";

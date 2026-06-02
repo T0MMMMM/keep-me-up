@@ -7,12 +7,12 @@ const USAGE_KEY = "usage";
 export const DEFAULT_CONFIG: Config = {
   enabled: true,
   unblockPhraseTemplates: [
-    "Chaque minute sur {site} est une minute de ta vie que tu ne récupéreras jamais.",
-    "Pendant que tu scrolles {site}, la personne que tu veux devenir t'attend encore.",
-    "Ton futur toi te regarde perdre ton temps sur {site}, et il est déçu.",
-    "Tu t'étais promis mieux que ça. {site} n'a jamais fait partie du plan.",
-    "Combien d'heures de ta vie as-tu déjà offertes à {site} ? Vraiment encore une ?",
-    "Personne ne se souviendra de ton temps passé sur {site}. Tes projets, eux, attendent.",
+    "Chaque minute sur {site} est une minute de ma vie que je ne récupérerai jamais.",
+    "Pendant que je scrolle {site}, la personne que je veux devenir m'attend encore.",
+    "Je sais que mon futur moi me regarde perdre mon temps sur {site}, et je le déçois.",
+    "Je m'étais promis mieux que ça. {site} n'a jamais fait partie de mon plan.",
+    "Combien d'heures de ma vie ai-je déjà offertes à {site} ? Vraiment encore une ?",
+    "Je n'ai rien à gagner sur {site} aujourd'hui, et mes vrais projets m'attendent.",
   ],
   blockedAfterResetHours: 2,
   rules: {
