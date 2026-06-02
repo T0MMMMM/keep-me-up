@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keep Me Up</title>
+    <style>
+      body { font-family: system-ui, sans-serif; width: 360px; margin: 0; padding: 12px; background:#0f172a; color:#f8fafc; }
+      h1 { font-size: 16px; margin: 0 0 8px; }
+      fieldset { border:1px solid #334155; border-radius:8px; margin:8px 0; padding:8px; }
+      legend { padding:0 4px; font-size:13px; }
+      label { display:flex; align-items:center; gap:6px; font-size:13px; margin:4px 0; }
+      input[type="number"] { width:64px; }
+      input[type="text"], textarea { width:100%; box-sizing:border-box; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:4px; }
+      button { cursor:pointer; border:none; border-radius:6px; padding:6px 10px; background:#2563eb; color:#fff; }
+      button.link { background:transparent; color:#93c5fd; padding:0; }
+      .site { border-bottom:1px solid #1e293b; padding:6px 0; }
+      .row { display:flex; gap:6px; align-items:center; }
+    </style>
+  </head>
+  <body>
+    <h1>Keep Me Up</h1>
+    <label><input type="checkbox" id="enabled" /> Activer l'extension</label>
+
+    <fieldset>
+      <legend>Sites bloqués</legend>
+      <div id="sites"></div>
+      <div class="row">
+        <input type="text" id="newSite" placeholder="ex: youtube.com" />
+        <button id="addSite">Ajouter</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Phrases (une par ligne, {site} = nom du site)</legend>
+      <textarea id="phrases" rows="4"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>Reset auto après blocage</legend>
+      <label><input type="number" id="resetHours" min="0" step="0.5" /> heures</label>
+    </fieldset>
+
+    <button id="save">Enregistrer</button>
+    <span id="status" style="margin-left:8px;font-size:12px;color:#86efac"></span>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
