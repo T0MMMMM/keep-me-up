@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { isInTimeRange, evaluateRules } from "./rules";
-import type { SiteConfig, SiteUsage, TimeRange } from "./types";
+import type { SiteRules, SiteUsage, TimeRange } from "./types";
 
 const freshUsage = (over: Partial<SiteUsage> = {}): SiteUsage => ({
   secondsToday: 0,
@@ -10,14 +10,11 @@ const freshUsage = (over: Partial<SiteUsage> = {}): SiteUsage => ({
   ...over,
 });
 
-const siteWith = (rules: Partial<SiteConfig["rules"]>): SiteConfig => ({
-  pattern: "youtube.com",
-  rules: {
-    dailyQuota: { enabled: false, minutes: 0 },
-    session: { enabled: false, minutes: 0 },
-    timeRanges: { enabled: false, ranges: [] },
-    ...rules,
-  },
+const rulesWith = (over: Partial<SiteRules>): SiteRules => ({
+  dailyQuota: { enabled: false, minutes: 0 },
+  session: { enabled: false, minutes: 0 },
+  timeRanges: { enabled: false, ranges: [] },
+  ...over,
 });
 
 // Monday 2026-06-01 10:00 local
@@ -39,43 +36,43 @@ describe("isInTimeRange", () => {
 
 describe("evaluateRules", () => {
   it("blocks on daily quota when seconds exceed minutes", () => {
-    const site = siteWith({ dailyQuota: { enabled: true, minutes: 30 } });
-    const res = evaluateRules(site, freshUsage({ secondsToday: 1800 }), monday10);
+    const rules = rulesWith({ dailyQuota: { enabled: true, minutes: 30 } });
+    const res = evaluateRules(rules, freshUsage({ secondsToday: 1800 }), monday10);
     expect(res).toEqual({ blocked: true, rule: "dailyQuota" });
   });
 
   it("does not block under the quota", () => {
-    const site = siteWith({ dailyQuota: { enabled: true, minutes: 30 } });
-    const res = evaluateRules(site, freshUsage({ secondsToday: 1799 }), monday10);
+    const rules = rulesWith({ dailyQuota: { enabled: true, minutes: 30 } });
+    const res = evaluateRules(rules, freshUsage({ secondsToday: 1799 }), monday10);
     expect(res).toEqual({ blocked: false, rule: null });
   });
 
   it("blocks on continuous session length", () => {
-    const site = siteWith({ session: { enabled: true, minutes: 15 } });
+    const rules = rulesWith({ session: { enabled: true, minutes: 15 } });
     const startedAt = monday10.getTime() - 15 * 60 * 1000;
-    const res = evaluateRules(site, freshUsage({ sessionStartedAt: startedAt }), monday10);
+    const res = evaluateRules(rules, freshUsage({ sessionStartedAt: startedAt }), monday10);
     expect(res).toEqual({ blocked: true, rule: "session" });
   });
 
   it("blocks inside a time range", () => {
-    const site = siteWith({
+    const rules = rulesWith({
       timeRanges: { enabled: true, ranges: [{ days: [1], from: "09:00", to: "18:00" }] },
     });
-    const res = evaluateRules(site, freshUsage(), monday10);
+    const res = evaluateRules(rules, freshUsage(), monday10);
     expect(res).toEqual({ blocked: true, rule: "timeRanges" });
   });
 
   it("does not block a time range when bypassUntilLeave is set", () => {
-    const site = siteWith({
+    const rules = rulesWith({
       timeRanges: { enabled: true, ranges: [{ days: [1], from: "09:00", to: "18:00" }] },
     });
-    const res = evaluateRules(site, freshUsage({ bypassUntilLeave: true }), monday10);
+    const res = evaluateRules(rules, freshUsage({ bypassUntilLeave: true }), monday10);
     expect(res).toEqual({ blocked: false, rule: null });
   });
 
   it("ignores disabled rules", () => {
-    const site = siteWith({ dailyQuota: { enabled: false, minutes: 1 } });
-    const res = evaluateRules(site, freshUsage({ secondsToday: 99999 }), monday10);
+    const rules = rulesWith({ dailyQuota: { enabled: false, minutes: 1 } });
+    const res = evaluateRules(rules, freshUsage({ secondsToday: 99999 }), monday10);
     expect(res).toEqual({ blocked: false, rule: null });
   });
 });

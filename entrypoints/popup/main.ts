@@ -1,100 +1,99 @@
-import { DEFAULT_CONFIG, loadConfig, saveConfig } from "@/lib/storage";
-import type { Config, SiteConfig } from "@/lib/types";
-
-function emptySite(pattern: string): SiteConfig {
-  return {
-    pattern,
-    rules: {
-      dailyQuota: { enabled: true, minutes: 30 },
-      session: { enabled: false, minutes: 15 },
-      timeRanges: { enabled: false, ranges: [] },
-    },
-  };
-}
+import { loadConfig, saveConfig } from "@/lib/storage";
+import type { Config } from "@/lib/types";
 
 let config: Config;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = (id: string) => $(id) as HTMLInputElement;
+
+const TRASH_ICON = `
+<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>`;
 
 function renderSites() {
   const container = $("sites");
   container.innerHTML = "";
   config.sites.forEach((site, i) => {
-    const div = document.createElement("div");
-    div.className = "site";
-    div.innerHTML = `
-      <div class="row">
-        <strong style="flex:1">${site.pattern}</strong>
-        <button class="link" data-remove="${i}">supprimer</button>
-      </div>
-      <label><input type="checkbox" data-q-on="${i}" ${site.rules.dailyQuota.enabled ? "checked" : ""}/>
-        Quota/jour <input type="number" min="0" data-q-min="${i}" value="${site.rules.dailyQuota.minutes}" /> min</label>
-      <label><input type="checkbox" data-s-on="${i}" ${site.rules.session.enabled ? "checked" : ""}/>
-        Session max <input type="number" min="0" data-s-min="${i}" value="${site.rules.session.minutes}" /> min</label>
-      <label><input type="checkbox" data-t-on="${i}" ${site.rules.timeRanges.enabled ? "checked" : ""}/>
-        Plage 09:00–18:00 (lun–ven)</label>
-    `;
-    container.appendChild(div);
+    const row = document.createElement("div");
+    row.className = "site-row" + (site.enabled ? "" : " off");
+    row.innerHTML = `
+      <label class="switch sm">
+        <input type="checkbox" data-site-on="${i}" ${site.enabled ? "checked" : ""} />
+        <span class="slider"></span>
+      </label>
+      <span class="site-name">${site.pattern}</span>
+      <button class="icon-btn danger" data-remove="${i}" title="Supprimer">${TRASH_ICON}</button>`;
+    container.appendChild(row);
   });
 }
 
 function readSitesFromDom() {
   config.sites.forEach((site, i) => {
-    site.rules.dailyQuota.enabled = ($(`sites`).querySelector(`[data-q-on="${i}"]`) as HTMLInputElement).checked;
-    site.rules.dailyQuota.minutes = Number(($(`sites`).querySelector(`[data-q-min="${i}"]`) as HTMLInputElement).value);
-    site.rules.session.enabled = ($(`sites`).querySelector(`[data-s-on="${i}"]`) as HTMLInputElement).checked;
-    site.rules.session.minutes = Number(($(`sites`).querySelector(`[data-s-min="${i}"]`) as HTMLInputElement).value);
-    const tOn = ($(`sites`).querySelector(`[data-t-on="${i}"]`) as HTMLInputElement).checked;
-    site.rules.timeRanges.enabled = tOn;
-    site.rules.timeRanges.ranges = tOn
-      ? [{ days: [1, 2, 3, 4, 5], from: "09:00", to: "18:00" }]
-      : site.rules.timeRanges.ranges;
+    const toggle = $("sites").querySelector(`[data-site-on="${i}"]`) as HTMLInputElement | null;
+    if (toggle) site.enabled = toggle.checked;
   });
 }
 
-function bindSiteButtons() {
+function bindSiteList() {
   $("sites").addEventListener("click", (e) => {
-    const t = e.target as HTMLElement;
-    const rm = t.getAttribute("data-remove");
-    if (rm !== null) {
-      readSitesFromDom();
-      config.sites.splice(Number(rm), 1);
-      renderSites();
-    }
+    const btn = (e.target as HTMLElement).closest("[data-remove]");
+    if (!btn) return;
+    readSitesFromDom();
+    config.sites.splice(Number(btn.getAttribute("data-remove")), 1);
+    renderSites();
   });
+}
+
+function loadRulesIntoDom() {
+  const { dailyQuota, session, timeRanges } = config.rules;
+  input("q-on").checked = dailyQuota.enabled;
+  input("q-min").value = String(dailyQuota.minutes);
+  input("s-on").checked = session.enabled;
+  input("s-min").value = String(session.minutes);
+  input("t-on").checked = timeRanges.enabled;
+}
+
+function readRulesFromDom() {
+  config.rules.dailyQuota.enabled = input("q-on").checked;
+  config.rules.dailyQuota.minutes = Number(input("q-min").value) || 0;
+  config.rules.session.enabled = input("s-on").checked;
+  config.rules.session.minutes = Number(input("s-min").value) || 0;
+  config.rules.timeRanges.enabled = input("t-on").checked;
+  if (config.rules.timeRanges.ranges.length === 0) {
+    config.rules.timeRanges.ranges = [
+      { days: [1, 2, 3, 4, 5], from: "09:00", to: "18:00" },
+    ];
+  }
 }
 
 async function init() {
   config = await loadConfig();
-  ($("enabled") as HTMLInputElement).checked = config.enabled;
-  ($("phrases") as HTMLTextAreaElement).value = config.unblockPhraseTemplates.join("\n");
-  ($("resetHours") as HTMLInputElement).value = String(config.blockedAfterResetHours);
+  input("enabled").checked = config.enabled;
+  input("resetHours").value = String(config.blockedAfterResetHours);
+  loadRulesIntoDom();
   renderSites();
-  bindSiteButtons();
+  bindSiteList();
 
   $("addSite").addEventListener("click", () => {
-    const input = $("newSite") as HTMLInputElement;
-    const pattern = input.value.trim().toLowerCase().replace(/^www\./, "");
+    const field = input("newSite");
+    const pattern = field.value.trim().toLowerCase().replace(/^www\./, "");
     if (!pattern) return;
     readSitesFromDom();
-    config.sites.push(emptySite(pattern));
-    input.value = "";
+    if (!config.sites.some((s) => s.pattern === pattern)) {
+      config.sites.push({ pattern, enabled: true });
+    }
+    field.value = "";
     renderSites();
   });
 
   $("save").addEventListener("click", async () => {
     readSitesFromDom();
-    config.enabled = ($("enabled") as HTMLInputElement).checked;
-    config.unblockPhraseTemplates = ($("phrases") as HTMLTextAreaElement).value
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (config.unblockPhraseTemplates.length === 0) {
-      config.unblockPhraseTemplates = DEFAULT_CONFIG.unblockPhraseTemplates;
-    }
-    config.blockedAfterResetHours = Number(($("resetHours") as HTMLInputElement).value) || 0;
+    readRulesFromDom();
+    config.enabled = input("enabled").checked;
+    config.blockedAfterResetHours = Number(input("resetHours").value) || 0;
     await saveConfig(config);
-    $("status").textContent = "Enregistré ✓";
+    $("status").textContent = "Enregistré";
     setTimeout(() => ($("status").textContent = ""), 1500);
   });
 }
