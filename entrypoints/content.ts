@@ -1,7 +1,6 @@
 import type { BackgroundMessage } from "@/lib/messages";
 
-const OVERLAY_ID = "keep-me-up-overlay";
-const STYLE_ID = "keep-me-up-style";
+const HOST_ID = "keep-me-up-overlay";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -33,90 +32,89 @@ const TARGET_ICON = `
   <circle cx="12" cy="12" r="1.4" fill="#4f46e5" stroke="none"></circle>
 </svg>`;
 
-// Scoped styles, high-specificity + !important so host-page CSS can't bleed in.
-const CSS = `
-#${OVERLAY_ID}{position:fixed!important;inset:0!important;z-index:2147483647!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  padding:24px!important;margin:0!important;
-  background:rgba(244,244,246,.72)!important;backdrop-filter:blur(8px)!important;
-  -webkit-backdrop-filter:blur(8px)!important;
-  font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;}
-#${OVERLAY_ID} *{box-sizing:border-box!important;}
-#${OVERLAY_ID} .kmu-card{width:min(440px,92vw)!important;background:#fff!important;
-  border-radius:20px!important;padding:36px 32px!important;text-align:center!important;
-  box-shadow:0 12px 40px rgba(17,24,39,.16),0 2px 8px rgba(17,24,39,.08)!important;
-  border:1px solid rgba(17,24,39,.06)!important;}
-#${OVERLAY_ID} .kmu-badge{width:72px!important;height:72px!important;margin:0 auto 20px!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  border-radius:50%!important;background:#eef2ff!important;}
-#${OVERLAY_ID} .kmu-label{margin:0 0 6px!important;font-size:12px!important;font-weight:600!important;
-  letter-spacing:.12em!important;text-transform:uppercase!important;color:#6b7280!important;}
-#${OVERLAY_ID} .kmu-phrase{margin:0 0 22px!important;font-size:19px!important;line-height:1.5!important;
-  font-weight:600!important;color:#111827!important;}
-#${OVERLAY_ID} textarea{width:100%!important;min-height:64px!important;resize:none!important;
-  font-family:inherit!important;font-size:15px!important;line-height:1.5!important;color:#111827!important;
-  padding:12px 14px!important;border:1.5px solid #e5e7eb!important;border-radius:12px!important;
-  background:#fff!important;outline:none!important;transition:border-color .15s!important;}
-#${OVERLAY_ID} textarea:focus{border-color:#4f46e5!important;box-shadow:0 0 0 3px rgba(79,70,229,.12)!important;}
-#${OVERLAY_ID} .kmu-hint{margin:12px 0 0!important;font-size:13px!important;color:#9ca3af!important;
-  min-height:18px!important;}
-#${OVERLAY_ID} .kmu-hint.kmu-ok{color:#059669!important;}`;
+// Styles live INSIDE the shadow root, so the host page's CSS cannot reach them
+// (no !important needed) and ours cannot leak out.
+const SHADOW_CSS = `
+:host { all: initial; }
+* { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.backdrop {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(244,244,246,.72);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.card {
+  width: min(440px, 92vw); background: #fff; border-radius: 20px;
+  padding: 36px 32px; text-align: center;
+  box-shadow: 0 12px 40px rgba(17,24,39,.16), 0 2px 8px rgba(17,24,39,.08);
+  border: 1px solid rgba(17,24,39,.06);
+}
+.badge {
+  width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 50%;
+  background: #eef2ff; display: flex; align-items: center; justify-content: center;
+}
+.label {
+  margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; color: #6b7280;
+}
+.phrase { margin: 0 0 22px; font-size: 19px; line-height: 1.5; font-weight: 600; color: #111827; }
+textarea {
+  width: 100%; min-height: 64px; resize: none; font: inherit; font-size: 15px;
+  line-height: 1.5; color: #111827; padding: 12px 14px; border: 1.5px solid #e5e7eb;
+  border-radius: 12px; background: #fff; outline: none; transition: border-color .15s;
+}
+textarea:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
+.hint { margin: 12px 0 0; font-size: 13px; color: #9ca3af; min-height: 18px; }
+.hint.ok { color: #059669; }`;
 
 function showOverlay(phrase: string) {
   pauseMedia();
-  if (document.getElementById(OVERLAY_ID)) return;
+  if (document.getElementById(HOST_ID)) return;
 
-  if (!document.getElementById(STYLE_ID)) {
-    const style = document.createElement("style");
-    style.id = STYLE_ID;
-    style.textContent = CSS;
-    document.documentElement.appendChild(style);
+  // Host element lives in the page; everything visible lives in its shadow root.
+  const host = document.createElement("div");
+  host.id = HOST_ID;
+  host.style.cssText =
+    "position:fixed;inset:0;z-index:2147483647;margin:0;padding:0;border:0;";
+  const shadow = host.attachShadow({ mode: "open" });
+
+  shadow.innerHTML = `
+    <style>${SHADOW_CSS}</style>
+    <div class="backdrop">
+      <div class="card">
+        <div class="badge">${TARGET_ICON}</div>
+        <p class="label">Recentre-toi</p>
+        <p class="phrase"></p>
+        <textarea rows="2" placeholder="Recopie la phrase pour continuer…"
+                  autocomplete="off" spellcheck="false"></textarea>
+        <p class="hint">Recopie la phrase ci-dessus, à l'identique.</p>
+      </div>
+    </div>`;
+
+  const phraseEl = shadow.querySelector(".phrase") as HTMLElement;
+  const input = shadow.querySelector("textarea") as HTMLTextAreaElement;
+  const hint = shadow.querySelector(".hint") as HTMLElement;
+  phraseEl.textContent = phrase;
+
+  // Prevent the host page (e.g. YouTube keyboard shortcuts) from swallowing keys.
+  for (const type of ["keydown", "keyup", "keypress"]) {
+    input.addEventListener(type, (e) => e.stopPropagation());
   }
-
-  const overlay = document.createElement("div");
-  overlay.id = OVERLAY_ID;
-
-  const card = document.createElement("div");
-  card.className = "kmu-card";
-
-  const badge = document.createElement("div");
-  badge.className = "kmu-badge";
-  badge.innerHTML = TARGET_ICON;
-
-  const label = document.createElement("p");
-  label.className = "kmu-label";
-  label.textContent = "Recentre-toi";
-
-  const target = document.createElement("p");
-  target.className = "kmu-phrase";
-  target.textContent = phrase;
-
-  const input = document.createElement("textarea");
-  input.setAttribute("rows", "2");
-  input.setAttribute("placeholder", "Recopie la phrase pour continuer…");
-  input.setAttribute("autocomplete", "off");
-  input.setAttribute("spellcheck", "false");
-
-  const hint = document.createElement("p");
-  hint.className = "kmu-hint";
-  hint.textContent = "Recopie la phrase ci-dessus, à l'identique.";
 
   input.addEventListener("input", () => {
     if (input.value.trim() === phrase.trim()) {
       hint.textContent = "Débloqué.";
-      hint.classList.add("kmu-ok");
+      hint.classList.add("ok");
       void browser.runtime.sendMessage({ type: "UNLOCK" });
     }
   });
 
-  card.append(badge, label, target, input, hint);
-  overlay.append(card);
-  document.documentElement.appendChild(overlay);
-  input.focus();
+  document.documentElement.appendChild(host);
+  // Focus after the element is in the DOM (next frame for reliability).
+  requestAnimationFrame(() => input.focus());
 
   // Keep media paused if the page tries to resume it while blocked.
   const guard = setInterval(() => {
-    if (!document.getElementById(OVERLAY_ID)) {
+    if (!document.getElementById(HOST_ID)) {
       clearInterval(guard);
       return;
     }
@@ -125,5 +123,5 @@ function showOverlay(phrase: string) {
 }
 
 function hideOverlay() {
-  document.getElementById(OVERLAY_ID)?.remove();
+  document.getElementById(HOST_ID)?.remove();
 }
